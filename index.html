@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>National Safety Week | Mindspace Malad 2026</title>
+    <style>
+        :root {
+            --mindspace-blue: #003366;
+            --safety-orange: #f39c12;
+            --danger: #d63031;
+            --success: #00b894;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #1e272e;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* PRINT STYLES - This only triggers when printing */
+        @media print {
+            body * { visibility: hidden; }
+            #certificate-print, #certificate-print * { visibility: visible; }
+            #certificate-print { 
+                position: absolute; left: 0; top: 0; width: 100%; 
+                border: 10px solid var(--mindspace-blue); padding: 50px; text-align: center;
+            }
+        }
+
+        #site-header {
+            width: 100%; background: var(--mindspace-blue); color: white;
+            text-align: center; padding: 20px 0; border-bottom: 5px solid var(--safety-orange);
+        }
+
+        #game-wrapper {
+            width: 900px; background: white; margin-top: 30px;
+            border-radius: 15px; overflow: hidden; position: relative;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .dashboard {
+            display: flex; justify-content: space-between;
+            background: #dfe6e9; padding: 15px 30px; font-weight: bold;
+        }
+
+        #inspection-zone {
+            width: 900px; height: 500px; background: #ecf0f1;
+            background-image: radial-gradient(#bdc3c7 1px, transparent 1px);
+            background-size: 20px 20px; position: relative;
+        }
+
+        .hazard-marker {
+            position: absolute; background: rgba(214, 48, 49, 0.1);
+            border: 2px dashed var(--danger); border-radius: 8px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 0.7rem; font-weight: bold; color: var(--danger);
+        }
+
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 100;
+            display: flex; justify-content: center; align-items: center; text-align: center;
+        }
+
+        .card { background: white; padding: 40px; border-radius: 15px; max-width: 500px; }
+
+        button {
+            background: var(--mindspace-blue); color: white; border: none;
+            padding: 12px 30px; border-radius: 5px; cursor: pointer; font-weight: bold;
+            margin: 5px;
+        }
+
+        #slogan-bar {
+            position: fixed; bottom: 0; width: 100%;
+            background: var(--safety-orange); color: var(--mindspace-blue);
+            padding: 10px 0; font-weight: bold; text-align: center;
+        }
+
+        /* Certificate hidden on screen */
+        #certificate-print { display: none; background: white; color: black; }
+    </style>
+</head>
+<body>
+
+    <header id="site-header">
+        <h1>MALAD MINDSPACE | SAFETY CHALLENGE</h1>
+        <div>NATIONAL SAFETY WEEK 2026</div>
+    </header>
+
+    <div id="game-wrapper">
+        <div class="dashboard">
+            <span>Score: <span id="points">0</span>/6</span>
+            <span>Clock: <span id="clock">60</span>s</span>
+        </div>
+
+        <div id="inspection-zone">
+            <div id="start-overlay" class="overlay">
+                <div class="card">
+                    <h2>Site Induction</h2>
+                    <p>Secure the Mindspace Malad site by identifying 6 hazards.</p>
+                    <button onclick="begin()">Start Inspection</button>
+                </div>
+            </div>
+
+            <div id="finish-overlay" class="overlay" style="display:none">
+                <div class="card">
+                    <h2 id="final-title"></h2>
+                    <p id="final-msg"></p>
+                    <button id="print-btn" onclick="window.print()" style="display:none; background:var(--success)">🖨️ PRINT CERTIFICATE</button>
+                    <button onclick="location.reload()">RESTART</button>
+                </div>
+            </div>
+
+            <div class="hazard-marker" style="top:50px; left:780px; width:80px; height:120px;" onclick="claim(0, this)">FIRE EXIT</div>
+            <div class="hazard-marker" style="top:430px; left:30px; width:130px; height:40px;" onclick="claim(1, this)">LOOSE CABLE</div>
+            <div class="hazard-marker" style="top:250px; left:400px; width:70px; height:70px;" onclick="claim(2, this)">SPILL</div>
+            <div class="hazard-marker" style="top:120px; left:200px; width:90px; height:50px;" onclick="claim(3, this)">E-WASTE</div>
+            <div class="hazard-marker" style="top:350px; left:680px; width:120px; height:60px;" onclick="claim(4, this)">WET FLOOR</div>
+            <div class="hazard-marker" style="top:100px; left:50px; width:60px; height:90px;" onclick="claim(5, this)">NO HELMET</div>
+        </div>
+    </div>
+
+    <div id="slogan-bar">⚠️ <span id="slogan-text">SAFETY FIRST, PROGRESS ALWAYS.</span></div>
+
+    <div id="certificate-print">
+        <h1>CERTIFICATE OF ACHIEVEMENT</h1>
+        <p>This is to certify that an employee at</p>
+        <h2>MALAD MINDSPACE SITE</h2>
+        <p>has successfully completed the</p>
+        <h3>National Safety Week Awareness Challenge</h3>
+        <p>Hazards Identified: 6/6</p>
+        <p>Completion Date: <span id="cert-date"></span></p>
+        <p>Site Safety Rating: <strong>EXCELLENT</strong></p>
+        <hr>
+        <p><small>Safety is a shared responsibility.</small></p>
+    </div>
+
+    <script>
+        let found = 0;
+        let time = 60;
+        let active = false;
+        let interval;
+
+        function begin() {
+            document.getElementById('start-overlay').style.display = 'none';
+            active = true;
+            interval = setInterval(() => {
+                time--;
+                document.getElementById('clock').innerText = time;
+                if(time <= 0) finish(false);
+            }, 1000);
+        }
+
+        function claim(idx, el) {
+            if(!active) return;
+            el.style.visibility = 'hidden';
+            found++;
+            document.getElementById('points').innerText = found;
+            if(found === 6) finish(true);
+        }
+
+        function finish(win) {
+            active = false;
+            clearInterval(interval);
+            document.getElementById('finish-overlay').style.display = 'flex';
+            const title = document.getElementById('final-title');
+            const msg = document.getElementById('final-msg');
+            const pBtn = document.getElementById('print-btn');
+
+            if(win) {
+                title.innerText = "🏆 SITE SECURED";
+                title.style.color = "var(--success)";
+                msg.innerText = "Excellent inspection! You have proven your commitment to safety at Mindspace.";
+                pBtn.style.display = "inline-block";
+                document.getElementById('cert-date').innerText = new Date().toLocaleDateString();
+            } else {
+                title.innerText = "🚨 INSPECTION FAILED";
+                title.style.color = "var(--danger)";
+                msg.innerText = "You missed critical hazards. Try again to get certified.";
+            }
+        }
+    </script>
+</body>
+</html>
